@@ -93,5 +93,240 @@ kubectl version --client
 kubectl cluster-info
 ```
 
+### Point 1: Création de l'application web
+
+Nous allons créer une simple application web avec Flask, incluant une page d'accueil et une fonctionnalité de login. Cette application sera ensuite dockerisée pour être déployée sur Kubernetes.
+
+#### Structure de l'application
+
+Créez un répertoire pour votre projet, par exemple `yanstart_corp`, et placez-y les fichiers suivants :
+
+**Structure de fichiers :**
+```
+/yanstart_corp
+│   Dockerfile
+│   app.py
+│   requirements.txt
+│   yanstart_corp.db
+│   /templates
+│       login.html
+│       index.html
+│   /static
+│       style.css
+```
+
+**Contenu des fichiers :**
+
+- **app.py :**
+  ```python
+  from flask import Flask, render_template, request, redirect, url_for
+  import sqlite3
+
+  app = Flask(__name__)
+
+  def init_sqlite_db():
+      conn = sqlite3.connect('yanstart_corp.db')
+      conn.execute('CREATE TABLE IF NOT EXISTS users (username TEXT, password TEXT)')
+      conn.close()
+
+  @app.route('/')
+  def home():
+      return render_template('index.html')
+
+  @app.route('/login/', methods=['GET', 'POST'])
+  def login():
+      if request.method == 'POST':
+          username = request.form['username']
+          password = request.form['password']
+          conn = sqlite3.connect('yanstart_corp.db')
+          cursor = conn.execute("SELECT * FROM users WHERE username=? AND password=?", (username, password))
+          if cursor.fetchone():
+              return redirect(url_for('home'))
+          else:
+              return "Invalid credentials. Please try again."
+      return render_template('login.html')
+
+  if __name__ == '__main__':
+      init_sqlite_db()
+      app.run(host='0.0.0.0')
+  ```
+
+- **Dockerfile :**
+  ```dockerfile
+  FROM python:3.9-slim
+  WORKDIR /app
+  COPY . /app
+  RUN pip install -r requirements.txt
+  CMD ["python", "app.py"]
+  ```
+
+- **requirements.txt :**
+  ```
+  Flask==2.0.1
+  ```
+
+- **templates/index.html :**
+  ```html
+  <!doctype html>
+  <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <title>Yanstart_Corp</title>
+    </head>
+    <body>
+      <h1>Welcome to Yanstart_Corp</h1>
+    </body>
+  </html>
+  ```
+
+- **templates/login.html :**
+  ```html
+  <!doctype html>
+  <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <title>Login</title>
+    </head>
+    <body>
+      <h1>Login</h1>
+      <form method="post">
+        Username: <input type="text" name="username"><br>
+        Password: <input type="password" name="password"><br>
+        <input type="submit" value="Login">
+      </form>
+    </body>
+  </html>
+  ```
+
+- **static/style.css :** (facultatif, pour le style)
+  ```css
+  body {
+      font-family: Arial, sans-serif;
+  }
+  h1 {
+      color: #333;
+  }
+  ```
+
+#### Création de la base de données SQLite
+
+Initialisez la base de données SQLite en exécutant le script `app.py` :
+```sh
+python app.py
+```
+Cela créera le fichier `yanstart_corp.db` avec la table `users`.
+
+#### Construction de l'image Docker
+
+Assurez-vous d'être dans le répertoire contenant le Dockerfile et construisez l'image Docker :
+```sh
+docker build -t yanstart-corp:latest .
+```
+
+#### Exécution de l'application en local
+
+Pour vérifier que tout fonctionne correctement, exécutez l'application localement avec Docker :
+```sh
+docker run -p 5000:5000 yanstart-corp:latest
+```
+Accédez à `http://localhost:5000` dans votre navigateur pour vérifier que l'application fonctionne.
+
+### Prochaine étape : Déploiement sur Kubernetes
+
+Maintenant que notre application est prête et dockerisée, nous allons passer à son déploiement sur Kubernetes.
+
+#### Fichiers de configuration Kubernetes
+
+Créez les fichiers suivants pour déployer l'application sur Kubernetes.
+
+- **deployment.yaml :**
+  ```yaml
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: yanstart-corp
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: yanstart-corp
+    template:
+      metadata:
+        labels:
+          app: yanstart-corp
+      spec:
+        containers:
+        - name: yanstart-corp
+          image: yanstart-corp:latest
+          ports:
+          - containerPort: 5000
+  ```
+
+- **service.yaml :**
+  ```yaml
+  apiVersion: v1
+  kind: Service
+  metadata:
+    name: yanstart-corp-service
+  spec:
+    selector:
+      app: yanstart-corp
+    ports:
+      - protocol: TCP
+        port: 80
+        targetPort: 5000
+    type: LoadBalancer
+  ```
+
+- **ingress.yaml :**
+  ```yaml
+  apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    name: yanstart-ingress
+    annotations:
+      nginx.ingress.kubernetes.io/rewrite-target: /
+  spec:
+    rules:
+    - host: yanstart.l2-5.ephec-ti.be
+      http:
+        paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: yanstart-corp-service
+              port:
+                number: 80
+  ```
+
+#### Déploiement de l'application sur Kubernetes
+
+Assurez-vous que Minikube ou votre cluster Kubernetes est en cours d'exécution :
+```sh
+minikube start
+```
+
+Appliquez les fichiers de configuration Kubernetes :
+```sh
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+kubectl apply -f ingress.yaml
+```
+
+Vérifiez que les pods et services sont en cours d'exécution :
+```sh
+kubectl get pods
+kubectl get services
+kubectl get ingress
+```
+
+### Configuration DNS
+
+Ajoutez un enregistrement A dans votre DNS pour `yanstart.l2-5.ephec-ti.be` pointant vers l'IP externe de votre cluster Kubernetes. Si vous utilisez Minikube, vous pouvez obtenir l'IP avec :
+```sh
+minikube ip
+```
+
 
 
