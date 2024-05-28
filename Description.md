@@ -7,8 +7,7 @@ L'objectif est de gérer la page d'accueil de Yanstart_Corp avec une petite base
 1. **Création de l'application web**
 2. **Déploiement sur Kubernetes**
 3. **Validation du fonctionnement du service réseau**
-4. *
-*Mise en place du monitoring**
+4. **Mise en place du monitoring**
 5. **Automatisation du déploiement**
 
 ### 1. Création de l'application web
