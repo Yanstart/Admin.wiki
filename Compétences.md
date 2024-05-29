@@ -327,6 +327,94 @@ Ajoutez un enregistrement A dans votre DNS pour `yanstart.l2-5.ephec-ti.be` poin
 ```sh
 minikube ip
 ```
+#########################################################################################
+Il semble que le package `python3-venv` n'est pas installé sur votre système. Nous allons l'installer et recréer l'environnement virtuel. Voici les étapes :
 
+### Installation du package python3-venv
+
+1. **Installer le package python3-venv :**
+   ```sh
+   sudo apt-get install python3-venv
+   ```
+
+2. **Créer l'environnement virtuel :**
+   ```sh
+   python3 -m venv venv
+   ```
+
+3. **Activer l'environnement virtuel :**
+   ```sh
+   source venv/bin/activate
+   ```
+
+4. **Installer Flask et les autres dépendances :**
+   ```sh
+   pip install -r requirements.txt
+   ```
+
+5. **Exécuter l'application :**
+   ```sh
+   python app.py
+   ```
+
+### Dockerisation et exécution de l'application en local
+
+Après avoir vérifié que l'application fonctionne correctement dans l'environnement virtuel, nous allons dockeriser l'application et l'exécuter en local.
+
+#### 1. Construire l'image Docker
+
+Assurez-vous d'être dans le répertoire contenant le Dockerfile et construisez l'image Docker :
+```sh
+docker build -t yanstart-corp:latest .
+```
+
+#### 2. Exécuter l'application avec Docker
+
+Pour vérifier que l'application fonctionne correctement, exécutez-la localement avec Docker :
+```sh
+docker run -p 5000:5000 yanstart-corp:latest
+```
+
+Accédez à `http://localhost:5000` dans votre navigateur pour vérifier que l'application fonctionne.
+
+### Déploiement sur Kubernetes
+
+Une fois que l'application fonctionne correctement en local, nous allons la déployer sur Kubernetes.
+
+#### Assurez-vous que Minikube ou votre cluster Kubernetes est en cours d'exécution
+
+Si vous utilisez Minikube :
+```sh
+minikube start
+```
+
+#### Appliquer les fichiers de configuration Kubernetes
+
+Appliquez les fichiers de configuration Kubernetes :
+```sh
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+kubectl apply -f ingress.yaml
+```
+
+#### Vérifier les pods et services
+
+Vérifiez que les pods et services sont en cours d'exécution :
+```sh
+kubectl get pods
+kubectl get services
+kubectl get ingress
+```
+
+### Configuration DNS
+
+Ajoutez un enregistrement A dans votre DNS pour `yanstart.l2-5.ephec-ti.be` pointant vers l'IP externe de votre cluster Kubernetes. Si vous utilisez Minikube, vous pouvez obtenir l'IP avec :
+```sh
+minikube ip
+```
+
+### Prochaine étape
+
+Après avoir vérifié que l'application est déployée et accessible, nous passerons à la validation du fonctionnement du service réseau, suivi de la mise en place du monitoring.
 
 
